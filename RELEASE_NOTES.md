@@ -1,4 +1,4 @@
-# OctaPlayer v1.2.0
+# OctaPlayer v1.4.0
 
 **Tu música y tus videos, sin anuncios y sin internet.**
 
@@ -6,38 +6,30 @@ Actualización de OctaPlayer, el reproductor local para Android que lee los arch
 
 ## ⬇️ Descarga
 
-**[OctaPlayer-v1.2.0.apk](https://github.com/jesusu711-maker/octa-player/releases/download/v1.2.0/OctaPlayer-v1.2.0.apk)** (182 KB)
+**[OctaPlayer-v1.4.0.apk](https://github.com/jesusu711-maker/octa-player/releases/download/v1.4.0/OctaPlayer-v1.4.0.apk)** (~210 KB)
 
-- **SHA-256:** `39b707042c0644b917c0baa68d5ed32b9b5a6430bde632aa4ecf0c79871db262`
+- **SHA-256:** `5f726cdb967256b787f50d6751931deb441bc2ef1a2c7d0bcb7d939da9460978`
 - **Requisitos:** Android 8.0 o superior (teléfono o tablet)
-- **Paquete:** `com.sebas.reproductor` · versionCode 3
+- **Paquete:** `com.sebas.reproductor` · versionCode 7
 
-Para verificar la descarga en tu computadora:
+Historial completo de versiones en [CHANGELOG.md](../blob/main/CHANGELOG.md).
 
-```bash
-sha256sum OctaPlayer-v1.2.0.apk
-```
+## Novedad de la v1.4: segundo plano
 
-El resultado debe coincidir con el SHA-256 de arriba.
+- 🔔 **La música sigue al salir de la app**, cambiar a otra, apagar la pantalla o quitarla de recientes. Corrige el corte instantáneo al salir de la v1.3.2.
+- 🎛️ **Notificación de reproducción** con carátula y botones anterior / play-pausa / siguiente / cerrar; tocarla abre «Ahora suena» sin reiniciar la canción.
+- 🔒 Controles en **pantalla de bloqueo** y audífonos/Bluetooth; pausa con llamadas y al desconectar audífonos.
+- 🎬 En video, al salir sigue el audio y al volver la imagen se reengancha sin reiniciar.
 
-## Novedades de la v1.2
-
-- 💿 **Pantalla «Ahora suena»**: al tocar una canción se abre una pantalla aparte, solo con la pista en reproducción, estilo Spotify.
-- 🎛️ **Vinilo que gira** mientras suena y se detiene al pausar, con la carátula del álbum en el centro del disco; si la pista no tiene carátula, se muestra el octagrama de OctaPlayer.
-- ⌄ **Botón de regreso** en la esquina superior para volver a la lista sin detener la música; el botón atrás del sistema hace lo mismo.
-- ⏭️ **Cola «Siguen»** en la misma pantalla: las próximas pistas de la lista actual, tocables para saltar a ellas.
-- 🎬 En video, la misma pantalla con la imagen en grande, controles, cola y botón de regreso; al regresar el audio sigue sonando.
-- ▶️ Controles completos en pantalla: play/pausa grande, siguiente/anterior, progreso con seek, aleatorio y repetir. El mini-reproductor inferior se mantiene y tocarlo también abre «Ahora suena».
-
-Se mantiene todo lo de la v1.1: apartados Mi música y Video que leen tu biblioteca automáticamente vía MediaStore sin elegir carpetas, buscador en vivo, carátulas y metadatos, tema oscuro y mensajes de error en español en lugar de cierres.
+Incluye todo lo anterior: pestañas Canciones/Listas/Álbumes/Artistas/Carpetas, listas propias y favoritos, cinco temas configurables, «Ahora suena» pulida con vinilo y brazo de tocadiscos, ecualizador, A-B, velocidad y letras embebidas.
 
 ## Instalación
 
 1. Descarga la APK desde este release.
 2. Ábrela y permite **«Instalar aplicaciones desconocidas»** para tu navegador o explorador de archivos cuando Android lo pida.
-3. Instala, abre OctaPlayer y acepta el permiso de música y videos.
+3. Instala, abre OctaPlayer y acepta el permiso de música y videos. Al reproducir por primera vez pedirá permiso de notificaciones; si lo niegas, el segundo plano sigue funcionando.
 
-Si ya tenías la v1.1, esta versión se instala encima sin desinstalar (misma firma).
+Si ya tenías una versión anterior, se instala encima sin desinstalar (misma firma).
 
 ## Privacidad
 
@@ -46,7 +38,7 @@ Sin internet, sin anuncios, sin cuentas, sin recopilación de datos. Solo lee tu
 ## Limitaciones conocidas
 
 - Firmada con clave de depuración (distribución directa, fuera de Play Store).
-- Sin notificación de reproducción ni controles en pantalla de bloqueo todavía.
 - Algunos MKV/AVI con códecs no soportados por el equipo se listan pero no se reproducen; la app avisa.
+- Algunos fabricantes con ahorro de batería agresivo pueden detener el segundo plano; excluye OctaPlayer de la optimización de batería si pasara.
 
 ¿Algo falló? Abre un *issue* con tu modelo de teléfono y versión de Android.
