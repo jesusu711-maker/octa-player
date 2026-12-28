@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2ee6a8"/><stop offset=".5" stop-color="#2ea8e6"/><stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="#0b1220"/>
+  <g transform="translate(140,120) scale(0.78)">
+    <polygon points="256,56 306,168 398,114 344,206 456,256 344,306 398,398 306,344 256,456 206,344 114,398 168,306 56,256 168,206 114,114 206,168" fill="url(#g)"/>
+    <circle cx="256" cy="256" r="86" fill="#0b1220"/>
+    <polygon points="232,206 232,306 316,256" fill="#2ee6a8"/>
+  </g>
+  <text x="600" y="300" font-family="sans-serif" font-size="96" font-weight="bold" fill="#2ee6a8">OctaPlayer</text>
+  <text x="604" y="370" font-family="sans-serif" font-size="36" fill="#cbd5e1">Tu música y tus videos, sin anuncios y sin internet</text>
+</svg>
