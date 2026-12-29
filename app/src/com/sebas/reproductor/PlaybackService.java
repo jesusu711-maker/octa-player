@@ -281,6 +281,56 @@ public class PlaybackService extends Service {
         updateNotificationAndSession();
     }
 
+    /**
+     * Quita pistas eliminadas del dispositivo de la cola (v1.5).
+     * Si la que suena se borró, avanza a la siguiente; si no queda ninguna
+     * después, se detiene limpio; si la cola queda vacía, cierra el servicio.
+     */
+    void removeTracks(java.util.Set<String> keys) {
+        if (keys == null || keys.isEmpty() || queue.isEmpty()) return;
+        MainActivity.Track cur = currentTrack();
+        boolean curRemoved = cur != null && keys.contains(cur.key());
+        boolean wasPlaying = isPlayingSafe();
+        if (!curRemoved) {
+            queue.removeIf(t -> keys.contains(t.key()));
+            if (cur != null) queueIndex = queue.indexOf(cur);
+            updateNotificationAndSession();
+            notifyListener();
+            return;
+        }
+        // Índice de la siguiente pista que sobrevive tras la actual.
+        int nextIndex = -1;
+        for (int i = queueIndex + 1; i < queue.size(); i++) {
+            if (!keys.contains(queue.get(i).key())) { nextIndex = i; break; }
+        }
+        MainActivity.Track next = nextIndex >= 0 ? queue.get(nextIndex) : null;
+        queue.removeIf(t -> keys.contains(t.key()));
+        if (queue.isEmpty()) { closePlayback(); return; }
+        if (next != null) {
+            queueIndex = queue.indexOf(next);
+            if (wasPlaying) {
+                playCurrent();
+            } else {
+                // Estaba en pausa: queda cargada la siguiente sin sonar sola.
+                try { if (player != null) player.reset(); } catch (Exception ignored) {}
+                prepared = false;
+                abA = -1; abB = -1;
+                artwork = null; artworkKey = "";
+                updateNotificationAndSession();
+                notifyListener();
+            }
+        } else {
+            // No hay siguiente: detener limpio, cola queda en la última pista.
+            try { if (player != null) { player.stop(); player.reset(); } } catch (Exception ignored) {}
+            prepared = false;
+            abA = -1; abB = -1;
+            queueIndex = queue.size() - 1;
+            artwork = null; artworkKey = "";
+            updateNotificationAndSession();
+            notifyListener();
+        }
+    }
+
     void setShuffle(boolean s) { shuffle = s; notifyListener(); }
     void setRepeatMode(int r) { repeatMode = r; notifyListener(); }
     void setAB(int a, int b) { abA = a; abB = b; notifyListener(); }

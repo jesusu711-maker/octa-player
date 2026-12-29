@@ -3,6 +3,9 @@ package com.sebas.reproductor;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.app.RecoverableSecurityException;
+import android.content.IntentSender;
 import android.content.ComponentName;
 import android.content.ContentUris;
 import android.content.Context;
@@ -73,6 +76,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -82,6 +86,9 @@ import java.util.Set;
 public class MainActivity extends Activity {
 
     private static final int REQ_PERMS = 2001;
+    private static final int REQ_DELETE = 2003;      // Android 11+: createDeleteRequest
+    private static final int REQ_DELETE_29 = 2004;   // Android 10: RecoverableSecurityException
+    private static final int REQ_WRITE_DELETE = 2005; // Android 8-9: WRITE_EXTERNAL_STORAGE
 
     // ---------- Temas ----------
     static class Theme {
@@ -574,6 +581,10 @@ public class MainActivity extends Activity {
     private boolean detailFavorites = false;
     private int sortMode = 0; // 0 título, 1 artista, 2 duración, 3 recientes
     private boolean loading = false, askedPermsOnce = false;
+    // Selección múltiple para eliminar archivos (v1.5)
+    private boolean selectionMode = false;
+    private final Set<String> selectedKeys = new LinkedHashSet<>();
+    private List<Track> pendingDelete = null;
 
     private final List<Playlist> playlists = new ArrayList<>();
     private final Set<String> favorites = new HashSet<>();
@@ -655,7 +666,8 @@ public class MainActivity extends Activity {
 
     // Vistas
     private FrameLayout rootFrame;
-    private LinearLayout listRoot, nowRoot, permPanel, detailBar, bottomNav, miniBar;
+    private LinearLayout listRoot, nowRoot, permPanel, detailBar, bottomNav, miniBar, selectionBar;
+    private TextView selectionCount;
     private TextView headerTitle, statusText, permText, detailTitleView, miniTitle, miniArtist;
     private EditText searchBox;
     private ListView listView;
@@ -714,7 +726,8 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
     @Override public void onBackPressed() {
-        if (nowVisible) hideNowPlaying();
+        if (selectionMode) exitSelection();
+        else if (nowVisible) hideNowPlaying();
         else if (detailTitle != null) { clearDetail(); refreshList(); }
         else super.onBackPressed();
     }
@@ -859,6 +872,15 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] g) {
         super.onRequestPermissionsResult(rc, p, g);
+        if (rc == REQ_WRITE_DELETE) {
+            if (granted(Manifest.permission.WRITE_EXTERNAL_STORAGE) && pendingDelete != null)
+                deleteDirectly(pendingDelete);
+            else {
+                toast("Sin permiso de escritura no se eliminó ningún archivo.");
+                pendingDelete = null;
+            }
+            return;
+        }
         if (rc != REQ_PERMS) return;
         if (canReadAudio() || canReadVideo()) loadLibrary();
         else {
@@ -941,6 +963,7 @@ public class MainActivity extends Activity {
             tabs.addView(b, blp);
             tabButtons.add(b);
             b.setOnClickListener(v -> {
+                exitSelection();
                 musicTab = idx; clearDetail(); refreshList();
             });
         }
@@ -1016,13 +1039,43 @@ public class MainActivity extends Activity {
         detailBar.setGravity(Gravity.CENTER_VERTICAL);
         detailBar.setVisibility(View.GONE);
         Button detailBack = makeIconButton("←", 20);
-        detailBack.setOnClickListener(v -> { clearDetail(); refreshList(); });
+        detailBack.setOnClickListener(v -> { exitSelection(); clearDetail(); refreshList(); });
         detailBar.addView(detailBack, lp(dp(48), dp(48), 0));
         detailTitleView = makeText("", 17, T().text, true);
         detailTitleView.setSingleLine(true);
         detailTitleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         detailBar.addView(detailTitleView, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         listRoot.addView(detailBar);
+
+        // Barra de selección múltiple (v1.5): conteo, todas, eliminar, cancelar
+        selectionBar = new LinearLayout(this);
+        selectionBar.setOrientation(LinearLayout.HORIZONTAL);
+        selectionBar.setGravity(Gravity.CENTER_VERTICAL);
+        selectionBar.setBackground(roundBg(T().surface2, 12));
+        selectionBar.setPadding(dp(6), dp(4), dp(6), dp(4));
+        selectionBar.setVisibility(View.GONE);
+        Button selCancel = makeIconButton("✕", 18);
+        selCancel.setContentDescription("Cancelar selección");
+        selCancel.setFocusable(false);
+        selCancel.setOnClickListener(v -> exitSelection());
+        selectionBar.addView(selCancel, lp(dp(44), dp(48), 0));
+        selectionCount = makeText("0 seleccionadas", 15, T().text, true);
+        selectionBar.addView(selectionCount, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button selAll = makeButton("Todas");
+        selAll.setFocusable(false);
+        selAll.setOnClickListener(v -> selectAllVisible());
+        selectionBar.addView(selAll, lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+        Button selDelete = makeButton("🗑 Eliminar");
+        selDelete.setTextColor(Color.parseColor("#FF5252"));
+        selDelete.setTypeface(Typeface.DEFAULT_BOLD);
+        selDelete.setFocusable(false);
+        selDelete.setOnClickListener(v -> confirmDelete(selectedTracks()));
+        LinearLayout.LayoutParams sdLp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0);
+        sdLp.setMargins(dp(6), 0, 0, 0);
+        selectionBar.addView(selDelete, sdLp);
+        LinearLayout.LayoutParams sbLp = lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 0);
+        sbLp.setMargins(0, dp(4), 0, dp(4));
+        listRoot.addView(selectionBar, sbLp);
 
         statusText = makeText("Cargando tu biblioteca…", 13, T().sub, false);
         statusText.setPadding(0, dp(6), 0, dp(4));
@@ -1038,6 +1091,7 @@ public class MainActivity extends Activity {
         };
         listView.setAdapter(adapter);
         listView.setOnItemClickListener((p, v, pos, id) -> onRowClick(pos));
+        listView.setOnItemLongClickListener((p, v, pos, id) -> onRowLongClick(pos));
         listRoot.addView(listView, lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // Mini-reproductor píldora
@@ -1060,6 +1114,7 @@ public class MainActivity extends Activity {
             bottomNav.addView(b, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             navButtons.add(b);
             b.setOnClickListener(v -> {
+                exitSelection();
                 navSection = idx; clearDetail(); refreshList();
             });
         }
@@ -1077,6 +1132,7 @@ public class MainActivity extends Activity {
         if (nowVisible) nowRoot.setVisibility(View.VISIBLE);
         setContentView(rootFrame);
         refreshList();
+        updateSelectionBar();
         syncPlaybackUi();
         updateMiniBar();
         if (nowVisible) updateNowPlaying();
@@ -1294,17 +1350,22 @@ public class MainActivity extends Activity {
     private View buildRow(int pos, View cv) {
         Object item = visibleRows.get(pos);
         LinearLayout row;
-        ImageView cover; TextView t1, t2; Button menu;
+        ImageView cover; TextView t1, t2, check; Button menu;
         if (cv instanceof LinearLayout && cv.getTag() instanceof Object[]) {
             row = (LinearLayout) cv;
             Object[] tags = (Object[]) row.getTag();
             cover = (ImageView) tags[0]; t1 = (TextView) tags[1];
-            t2 = (TextView) tags[2]; menu = (Button) tags[3];
+            t2 = (TextView) tags[2]; menu = (Button) tags[3]; check = (TextView) tags[4];
         } else {
             row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(8), dp(7), dp(4), dp(7));
+            check = makeText("○", 24, T().sub, false);
+            check.setGravity(Gravity.CENTER);
+            check.setFocusable(false);
+            check.setVisibility(View.GONE);
+            row.addView(check, lp(dp(40), dp(54), 0));
             cover = new ImageView(this);
             cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
             cover.setClipToOutline(true);
@@ -1324,7 +1385,7 @@ public class MainActivity extends Activity {
             menu = makeIconButton("⋮", 20);
             menu.setTextColor(T().sub);
             row.addView(menu, lp(dp(44), dp(54), 0));
-            row.setTag(new Object[]{cover, t1, t2, menu});
+            row.setTag(new Object[]{cover, t1, t2, menu, check});
         }
         // v1.3.1: un botón enfocable dentro de la fila bloquea el click de
         // ListView (onItemClick nunca se dispara y no suena nada). El menú ⋮
@@ -1333,6 +1394,7 @@ public class MainActivity extends Activity {
         menu.setFocusable(false);
         menu.setFocusableInTouchMode(false);
         cover.setBackground(roundBg(T().surface, 10));
+        check.setVisibility(View.GONE);
         menu.setVisibility(View.VISIBLE);
         menu.setOnClickListener(null);
         row.setBackgroundColor(T().bg);
@@ -1348,6 +1410,14 @@ public class MainActivity extends Activity {
             if (cur) row.setBackground(roundBg(T().surface, 12));
             loadThumb(t, cover);
             menu.setOnClickListener(v -> showTrackMenu(t));
+            if (selectionMode) {
+                boolean sel = selectedKeys.contains(t.key());
+                check.setVisibility(View.VISIBLE);
+                check.setText(sel ? "☑" : "○");
+                check.setTextColor(sel ? T().accent : T().sub);
+                menu.setVisibility(View.GONE);
+                if (sel) row.setBackground(roundBg(T().surface2, 12));
+            }
         } else if (item instanceof Group) {
             Group g = (Group) item;
             t1.setText(g.name);
@@ -1406,6 +1476,10 @@ public class MainActivity extends Activity {
         try {
             if (pos < 0 || pos >= visibleRows.size()) return;
             Object item = visibleRows.get(pos);
+            if (selectionMode) {
+                if (item instanceof Track) toggleSelected((Track) item);
+                return;
+            }
             if (item instanceof Track) {
                 List<Track> tracks = new ArrayList<>();
                 int start = 0;
@@ -1450,13 +1524,239 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    // ---------- Selección múltiple y eliminar archivos (v1.5) ----------
+    private boolean onRowLongClick(int pos) {
+        try {
+            if (pos < 0 || pos >= visibleRows.size()) return false;
+            Object item = visibleRows.get(pos);
+            if (item instanceof Track) {
+                if (selectionMode) toggleSelected((Track) item);
+                else enterSelection((Track) item);
+                return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+    private void enterSelection(Track first) {
+        selectionMode = true;
+        selectedKeys.clear();
+        if (first != null) selectedKeys.add(first.key());
+        updateSelectionBar();
+        if (adapter != null) adapter.notifyDataSetChanged();
+        toast("Toca las pistas que quieras eliminar. Mantén presionada una para empezar.");
+    }
+    private void exitSelection() {
+        if (!selectionMode && selectedKeys.isEmpty()) { updateSelectionBar(); return; }
+        selectionMode = false;
+        selectedKeys.clear();
+        updateSelectionBar();
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+    private void toggleSelected(Track t) {
+        if (t == null) return;
+        if (selectedKeys.contains(t.key())) selectedKeys.remove(t.key());
+        else selectedKeys.add(t.key());
+        updateSelectionBar();
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+    private void selectAllVisible() {
+        for (Object o : visibleRows)
+            if (o instanceof Track) selectedKeys.add(((Track) o).key());
+        updateSelectionBar();
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+    private void updateSelectionBar() {
+        try {
+            if (selectionBar == null) return;
+            selectionBar.setVisibility(selectionMode ? View.VISIBLE : View.GONE);
+            if (selectionCount != null)
+                selectionCount.setText(selectedKeys.size() + " seleccionada(s)");
+        } catch (Exception ignored) {}
+    }
+    private List<Track> selectedTracks() {
+        List<Track> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Track t : musicTracks)
+            if (selectedKeys.contains(t.key()) && seen.add(t.key())) out.add(t);
+        for (Track t : videoTracks)
+            if (selectedKeys.contains(t.key()) && seen.add(t.key())) out.add(t);
+        return out;
+    }
+    private void confirmDelete(List<Track> tracks) {
+        try {
+            List<Track> list = new ArrayList<>();
+            for (Track t : tracks) if (t != null && t.uri != null) list.add(t);
+            if (list.isEmpty()) { toast("No seleccionaste ningún archivo."); return; }
+            int songs = 0, videos = 0;
+            for (Track t : list) { if (t.isVideo) videos++; else songs++; }
+            StringBuilder detail = new StringBuilder();
+            if (songs > 0) detail.append(songs).append(" canción(es)");
+            if (videos > 0) {
+                if (detail.length() > 0) detail.append(" y ");
+                detail.append(videos).append(" video(s)");
+            }
+            String msg = "Se eliminarán " + list.size() + " archivo(s) del dispositivo: "
+                    + detail + ".\n\n"
+                    + "No es solo quitarlos de OctaPlayer ni de una lista: los archivos "
+                    + "se borrarán del teléfono/tablet y no se puede deshacer desde la app."
+                    + (Build.VERSION.SDK_INT >= 30
+                        ? "\n\nAndroid te pedirá confirmar el borrado una vez más." : "");
+            new AlertDialog.Builder(this)
+                    .setTitle("¿Eliminar " + list.size() + " archivo(s)?")
+                    .setMessage(msg)
+                    .setPositiveButton("Eliminar", (d, w) -> performDelete(list))
+                    .setNegativeButton("Cancelar", null)
+                    .show();
+        } catch (Exception e) { toast("No se pudo preparar el borrado."); }
+    }
+    private void performDelete(List<Track> list) {
+        pendingDelete = new ArrayList<>(list);
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                // Android 11+: consentimiento del sistema para todo el lote.
+                List<Uri> uris = new ArrayList<>();
+                for (Track t : list) uris.add(t.uri);
+                PendingIntent pi = MediaStore.createDeleteRequest(getContentResolver(), uris);
+                startIntentSenderForResult(pi.getIntentSender(), REQ_DELETE, null, 0, 0, 0);
+            } else if (Build.VERSION.SDK_INT == 29) {
+                deleteDirectly(list); // puede lanzar RecoverableSecurityException
+            } else {
+                // Android 8-9: hace falta permiso de escritura.
+                if (granted(Manifest.permission.WRITE_EXTERNAL_STORAGE)) deleteDirectly(list);
+                else requestPermissions(
+                        new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_WRITE_DELETE);
+            }
+        } catch (Exception e) {
+            pendingDelete = null;
+            toast("No se eliminó ningún archivo: " + safeMsg(e));
+        }
+    }
+    /** Borrado directo (Android 10 y anteriores). En Android 10 puede pedir consentimiento. */
+    private void deleteDirectly(List<Track> list) {
+        List<Track> deleted = new ArrayList<>();
+        List<Track> remaining = new ArrayList<>();
+        for (Track t : list) {
+            try {
+                int n = getContentResolver().delete(t.uri, null, null);
+                if (n > 0) deleted.add(t); else remaining.add(t);
+            } catch (RecoverableSecurityException e) {
+                // Android 10: el sistema pide consentimiento para este archivo.
+                remaining.add(t);
+                for (Track r : list)
+                    if (!deleted.contains(r) && !remaining.contains(r)) remaining.add(r);
+                pendingDelete = remaining;
+                try {
+                    startIntentSenderForResult(
+                            e.getUserAction().getActionIntent().getIntentSender(),
+                            REQ_DELETE_29, null, 0, 0, 0);
+                } catch (Exception e2) {
+                    toast("Android no permitió pedir el consentimiento; no se eliminó el resto.");
+                    afterDelete(deleted, list.size());
+                }
+                if (!deleted.isEmpty()) afterDeletePartial(deleted);
+                return;
+            } catch (Exception e) {
+                remaining.add(t);
+            }
+        }
+        afterDelete(deleted, list.size());
+    }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        try {
+            if (requestCode == REQ_DELETE) {
+                List<Track> list = pendingDelete;
+                pendingDelete = null;
+                if (list == null) return;
+                if (resultCode != RESULT_OK) {
+                    toast("Cancelaste el borrado en Android: no se eliminó ningún archivo.");
+                    return; // la selección se conserva por si quiere reintentar
+                }
+                // Verificar cuáles ya no existen (resultado parcial honesto).
+                List<Track> gone = new ArrayList<>();
+                for (Track t : list) if (!mediaExists(t.uri)) gone.add(t);
+                afterDelete(gone, list.size());
+            } else if (requestCode == REQ_DELETE_29) {
+                List<Track> list = pendingDelete;
+                pendingDelete = null;
+                if (list == null) return;
+                if (resultCode != RESULT_OK) {
+                    toast("Cancelaste el borrado en Android: no se eliminó el resto.");
+                    return;
+                }
+                deleteDirectly(list);
+            }
+        } catch (Exception e) {
+            toast("Hubo un problema confirmando el borrado; revisa tu biblioteca.");
+            loadLibrary();
+        }
+    }
+    private boolean mediaExists(Uri uri) {
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(uri,
+                    new String[]{MediaStore.MediaColumns._ID}, null, null, null);
+            return c != null && c.moveToFirst();
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (c != null) try { c.close(); } catch (Exception ignored) {}
+        }
+    }
+    /** Limpieza tras borrar algunos (antes de pedir consentimiento por el resto). */
+    private void afterDeletePartial(List<Track> deleted) {
+        cleanupDeleted(deleted);
+    }
+    private void afterDelete(List<Track> deleted, int requested) {
+        pendingDelete = null;
+        cleanupDeleted(deleted);
+        exitSelection();
+        if (deleted.size() == requested)
+            toast("Se eliminaron " + deleted.size() + " archivo(s) del dispositivo.");
+        else if (deleted.isEmpty())
+            toast("No se pudo eliminar ningún archivo.");
+        else
+            toast("Se eliminaron " + deleted.size() + " de " + requested
+                    + " archivo(s); el resto no se pudo borrar.");
+        loadLibrary();
+    }
+    private void cleanupDeleted(List<Track> deleted) {
+        if (deleted == null || deleted.isEmpty()) return;
+        Set<String> keys = new HashSet<>();
+        for (Track t : deleted) keys.add(t.key());
+        musicTracks.removeIf(t -> keys.contains(t.key()));
+        videoTracks.removeIf(t -> keys.contains(t.key()));
+        if (detailTracks != null) detailTracks.removeIf(t -> keys.contains(t.key()));
+        favorites.removeAll(keys);
+        for (Playlist p : playlists) p.uris.removeAll(keys);
+        savePrefs();
+        for (String k : keys) thumbCache.remove(k);
+        selectedKeys.removeAll(keys);
+        // Cola/reproducción: el servicio avanza o se detiene limpio.
+        if (playback != null) playback.removeTracks(keys);
+        else {
+            Track cur = currentTrack();
+            queue.removeIf(t -> keys.contains(t.key()));
+            if (cur != null && keys.contains(cur.key())) queueIndex = -1;
+            else if (cur != null) queueIndex = queue.indexOf(cur);
+        }
+        if (detailFavorites) detailTracks = favoriteTracks();
+        else if (detailPlaylist != null) detailTracks = resolvePlaylist(detailPlaylist);
+        updateSelectionBar();
+        refreshList();
+        syncFromService();
+    }
+
     private void showTrackMenu(Track t) {
         try {
             List<String> opts = new ArrayList<>();
             opts.add("▶ Reproducir");
             opts.add(isFavorite(t) ? "♥ Quitar de Favoritos" : "♡ Agregar a Favoritos");
             opts.add("＋ Agregar a una lista…");
-            if (detailPlaylist != null) opts.add("✕ Quitar de esta lista");
+            if (detailPlaylist != null) opts.add("✕ Quitar de esta lista (no borra el archivo)");
+            opts.add("☑ Seleccionar para eliminar…");
+            opts.add("🗑 Eliminar del dispositivo…");
             opts.add("ℹ Detalles");
             new AlertDialog.Builder(this).setTitle(t.title)
                     .setItems(opts.toArray(new String[0]), (d, which) -> {
@@ -1475,6 +1775,12 @@ public class MainActivity extends Activity {
                             detailTracks = resolvePlaylist(detailPlaylist);
                             refreshList();
                             toast("Quitado de «" + detailPlaylist.name + "»");
+                        } else if (sel.startsWith("☑")) {
+                            enterSelection(t);
+                        } else if (sel.startsWith("🗑")) {
+                            List<Track> one = new ArrayList<>();
+                            one.add(t);
+                            confirmDelete(one);
                         } else if (sel.startsWith("ℹ")) {
                             showTrackDetails(t);
                         }

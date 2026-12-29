@@ -2,6 +2,21 @@
 
 Control de versiones de OctaPlayer, con las fallas encontradas en cada una y por qué salió la actualización siguiente. Las versiones se probaron en un teléfono real antes de publicarse; cuando una falla se detectó ya instalada, se anota tal cual.
 
+## v1.5.0 — 28 de diciembre de 2026
+
+**Novedad:** seleccionar y eliminar canciones y videos.
+
+- Mantener presionada una pista (o menú ⋮ → «Seleccionar para eliminar») activa la selección múltiple con casillas, conteo, «Todas» y cancelar; funciona en Canciones, Álbumes, Artistas, Carpetas, Listas, Favoritos y Video.
+- Eliminar pide confirmación en la app (cuántos archivos, que se borran del dispositivo y no se puede deshacer desde OctaPlayer) y, en Android 11+, el consentimiento del sistema para todo el lote. Si se cancela en cualquier paso, no se borra nada.
+- En listas propias se distingue «Quitar de esta lista» (no borra el archivo) de «Eliminar del dispositivo».
+- Si se elimina la pista que suena, la reproducción avanza limpio a la siguiente; los archivos borrados salen de favoritos y listas.
+
+**Falla que corrige:** ninguna; faltaba la opción de eliminar archivos desde la app.
+
+- Descarga: [OctaPlayer-v1.5.0.apk](https://github.com/jesusu711-maker/octa-player/releases/download/v1.5.0/OctaPlayer-v1.5.0.apk) (~214 KB)
+- SHA-256: `f13b932e999b64c9541e86ec3c3939f207d3bb22167420536a9779ff3a6658ce`
+- versionCode 8
+
 ## v1.4.0 — 28 de diciembre de 2026
 
 **Novedad:** reproducción en segundo plano real.
