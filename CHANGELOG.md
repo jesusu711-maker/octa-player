@@ -2,6 +2,32 @@
 
 Control de versiones de OctaPlayer, con las fallas encontradas en cada una y por qué salió la actualización siguiente. Las versiones se probaron en un teléfono real antes de publicarse; cuando una falla se detectó ya instalada, se anota tal cual.
 
+## v1.5.2 — 30 de diciembre de 2026
+
+**Novedad:** se retira la opción de Letras para quedarse 100% sin internet.
+
+- Eliminado el botón LETRAS de «Ahora suena» y su código de lectura de letra embebida: sin conexión, casi ningún archivo trae la letra guardada, así que la opción no aportaba. No se agregó internet ni ningún permiso nuevo.
+- «Reproduciendo…» ahora ocupa todo el ancho, centrado, con la cola abriéndose al tocarlo.
+
+**Falla que corrige:** ninguna; fue una decisión de diseño para mantener la promesa de reproductor libre y sin anuncios ni internet.
+
+- Descarga: [OctaPlayer-v1.5.2.apk](https://github.com/jesusu711-maker/octa-player/releases/download/v1.5.2/OctaPlayer-v1.5.2.apk) (~214 KB)
+- SHA-256: `8d48c228aa1ff31d8fb9f246209dfbde26e860257c0f77f02c2c749d881132ce`
+- versionCode 10
+
+## v1.5.1 — 30 de diciembre de 2026
+
+**Corrección:** iconos de anterior/siguiente espejados y nuevo eslogan.
+
+- En «Ahora suena» el icono de anterior se dibujaba como siguiente (▶|) y el de siguiente como anterior (|◀): los botones ya hacían la acción correcta, pero se veían del lado opuesto. Corregida la geometría del icono; el orden visual y funcional es el estándar: aleatorio, anterior, play/pausa, siguiente, repetir. Notificación, pantalla de bloqueo y audífonos ya estaban correctos.
+- La pantalla principal ya no dice solo «Música»: encabeza **OctaPlayer** con el eslogan *«Tu reproductor de música sin anuncios, libre como siempre has querido»*.
+
+**Falla que corrige:** los iconos anterior/siguiente de la v1.5.0 se veían invertidos y no se sabía si se iba a la pista de atrás o a la que sigue.
+
+- Descarga: [OctaPlayer-v1.5.1.apk](https://github.com/jesusu711-maker/octa-player/releases/download/v1.5.1/OctaPlayer-v1.5.1.apk) (~214 KB)
+- SHA-256: `8005de1964c1488dd34221b2ab681614b30a456115d0a270a5d41db39ced0a55`
+- versionCode 9
+
 ## v1.5.0 — 28 de diciembre de 2026
 
 **Novedad:** seleccionar y eliminar canciones y videos.

@@ -1,16 +1,14 @@
-# OctaPlayer v1.5.0
+# OctaPlayer v1.5.2
 
-Nueva función: **seleccionar y eliminar canciones y videos** desde la app.
+**Tu reproductor de música sin anuncios, libre como siempre has querido.**
 
-- Mantén presionada una canción o video para entrar en modo selección, marca los que quieras (con conteo y botón «Todas») y toca **🗑 Eliminar**. También está en el menú ⋮ de cada pista.
-- Funciona en Canciones, Álbumes, Artistas, Carpetas, Listas, Favoritos y Video.
-- Antes de borrar, la app te confirma cuántos archivos son y que se eliminan del dispositivo, y Android pide su propio consentimiento. Si cancelas en cualquier paso, no se borra nada.
-- En tus listas, «Quitar de esta lista» sigue sin borrar el archivo; «Eliminar del dispositivo» es aparte.
-- Si eliminas la pista que está sonando, la reproducción pasa limpio a la siguiente.
+- Se retira la opción de Letras: sin internet, casi ningún archivo trae la letra guardada, así que no aportaba. La app se queda 100% sin internet, sin anuncios y sin cuentas, y no se agregó ningún permiso nuevo.
+- «Reproduciendo…» ahora ocupa todo el ancho en «Ahora suena», con la cola abriéndose al tocarlo.
+- Incluye la corrección de la v1.5.1: los iconos de anterior/siguiente ya se ven del lado correcto (antes estaban espejados) y la pantalla principal lleva el eslogan de OctaPlayer.
 
-Se mantiene todo lo anterior: pestañas, listas y favoritos, cinco temas, pantalla «Ahora suena» con vinilo y brazo, reproducción en segundo plano con notificación y pantalla de bloqueo. Sin internet ni anuncios.
+Se mantiene todo lo anterior: pestañas Canciones/Listas/Álbumes/Artistas/Carpetas, listas y favoritos, cinco temas, pantalla «Ahora suena» con vinilo y brazo, reproducción en segundo plano con notificación y pantalla de bloqueo, y selección para eliminar con doble confirmación.
 
-**Instalación:** descarga `OctaPlayer-v1.5.0.apk`, ábrela y permite «Instalar aplicaciones desconocidas» cuando Android lo pida. Se instala encima de la versión anterior sin desinstalar. Requiere Android 8.0 o superior.
+**Instalación:** descarga `OctaPlayer-v1.5.2.apk`, ábrela y permite «Instalar aplicaciones desconocidas» cuando Android lo pida. Se instala encima de la versión anterior sin desinstalar. Requiere Android 8.0 o superior.
 
-- SHA-256: `f13b932e999b64c9541e86ec3c3939f207d3bb22167420536a9779ff3a6658ce`
-- versionCode 8 · Paquete `com.sebas.reproductor`
+- SHA-256: `8d48c228aa1ff31d8fb9f246209dfbde26e860257c0f77f02c2c749d881132ce`
+- versionCode 10 · Paquete `com.sebas.reproductor`

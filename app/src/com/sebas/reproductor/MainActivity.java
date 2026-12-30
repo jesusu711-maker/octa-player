@@ -68,8 +68,6 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -474,7 +472,7 @@ public class MainActivity extends Activity {
                     }
                     break;
                 case "prev": case "next": {
-                    float dir = kind.equals("prev") ? -1 : 1;
+                    float dir = kind.equals("prev") ? 1 : -1; // prev: barra izq + triángulo a la izq; next: espejo
                     p.setStyle(Paint.Style.FILL);
                     path.moveTo(cx + dir * 11 * u, cy - 11 * u);
                     path.lineTo(cx - dir * 6 * u, cy);
@@ -512,19 +510,6 @@ public class MainActivity extends Activity {
                     }
                     break;
                 }
-                case "lyrics":
-                    path.moveTo(cx + 8 * u, cy - 12 * u);
-                    path.lineTo(cx + 8 * u, cy + 7 * u);
-                    c.drawPath(path, p);
-                    path.reset();
-                    path.moveTo(cx + 8 * u, cy - 12 * u);
-                    path.quadTo(cx + 2 * u, cy - 9 * u, cx - 3 * u, cy - 12 * u);
-                    c.drawPath(path, p);
-                    p.setStyle(Paint.Style.FILL);
-                    c.save(); c.rotate(-18, cx + 2 * u, cy + 9 * u);
-                    c.drawOval(new RectF(cx - 4 * u, cy + 5 * u, cx + 8 * u, cy + 13 * u), p);
-                    c.restore();
-                    break;
                 case "queue":
                     for (int i = -1; i <= 1; i++)
                         c.drawLine(cx - 13 * u, cy + i * 8 * u, cx + 3 * u, cy + i * 8 * u, p);
@@ -668,7 +653,7 @@ public class MainActivity extends Activity {
     private FrameLayout rootFrame;
     private LinearLayout listRoot, nowRoot, permPanel, detailBar, bottomNav, miniBar, selectionBar;
     private TextView selectionCount;
-    private TextView headerTitle, statusText, permText, detailTitleView, miniTitle, miniArtist;
+    private TextView headerTitle, headerSubtitle, statusText, permText, detailTitleView, miniTitle, miniArtist;
     private EditText searchBox;
     private ListView listView;
     private ArrayAdapter<Object> adapter;
@@ -682,19 +667,18 @@ public class MainActivity extends Activity {
     private boolean surfaceReady = false, nowVisible = false, seekingNow = false;
     private VinylView vinylView;
     private FrameLayout artContainer;
-    private TextView bigTitle, bigArtist, nowTimeCur, nowTimeDur, queueLabel, lyricsText;
-    private TextView lyricsTabLabel, queueTabLabel;
-    private IconView lyricsTabIcon, queueTabIcon, speedBtn;
+    private TextView bigTitle, bigArtist, nowTimeCur, nowTimeDur, queueLabel;
+    private TextView queueTabLabel;
+    private IconView queueTabIcon, speedBtn;
     private SeekBar nowSeek;
     private IconView nowPlayBtn, nowShuffleBtn, nowRepeatBtn, favBtn, abBtn;
     private ListView queueList;
     private ArrayAdapter<Track> queueAdapter;
-    private ScrollView lyricsScroll;
     private LinearLayout panelArea;
-    private int nowPanel = 2; // 0 letras, 1 cola, 2 ninguno (vinilo grande)
+    private int nowPanel = 2; // 1 cola, 2 ninguno (vinilo grande)
     private final List<Track> upNextTracks = new ArrayList<>();
     private final List<Integer> upNextIndices = new ArrayList<>();
-    private String artworkKey = "", lyricsKey = "";
+    private String artworkKey = "";
     private int dominantColor = 0;
 
     private final Map<String, Bitmap> thumbCache = new HashMap<>();
@@ -936,8 +920,13 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        headerTitle = makeText("Música", 26, T().text, true);
-        head.addView(headerTitle, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout headTexts = new LinearLayout(this);
+        headTexts.setOrientation(LinearLayout.VERTICAL);
+        headerTitle = makeText("OctaPlayer", 26, T().accent, true);
+        headerSubtitle = makeText("Tu reproductor de música sin anuncios, libre como siempre has querido", 13, T().sub, false);
+        headTexts.addView(headerTitle);
+        headTexts.addView(headerSubtitle);
+        head.addView(headTexts, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button refreshBtn = makeIconButton("↻", 20);
         refreshBtn.setContentDescription("Recargar biblioteca");
         refreshBtn.setOnClickListener(v -> {
@@ -1105,7 +1094,7 @@ public class MainActivity extends Activity {
         bottomNav.setOrientation(LinearLayout.HORIZONTAL);
         bottomNav.setBackgroundColor(T().surface);
         bottomNav.setPadding(dp(6), dp(4), dp(6), dp(6));
-        String[] navNames = {"🎵\nMúsica", "🎬\nVideo", "🎨\nTemas"};
+        String[] navNames = {"🎵\nOctaPlayer", "🎬\nVideo", "🎨\nTemas"};
         for (int i = 0; i < navNames.length; i++) {
             final int idx = i;
             Button b = makeButton(navNames[i]);
@@ -1280,7 +1269,9 @@ public class MainActivity extends Activity {
     private void refreshList() {
         try {
             // Encabezado y pestañas
-            headerTitle.setText(navSection == 1 ? "Video" : navSection == 2 ? "Temas" : "Música");
+            headerTitle.setText(navSection == 1 ? "Video" : navSection == 2 ? "Temas" : "OctaPlayer");
+            headerTitle.setTextColor(navSection == 0 ? T().accent : T().text);
+            headerSubtitle.setVisibility(navSection == 0 ? View.VISIBLE : View.GONE);
             for (int i = 0; i < tabButtons.size(); i++) {
                 Button b = tabButtons.get(i);
                 boolean sel = navSection == 0 && i == musicTab;
@@ -2026,20 +2017,11 @@ public class MainActivity extends Activity {
         nextBtn.setOnClickListener(v -> playNext(false));
         nowPlayBtn.setOnClickListener(v -> togglePlay());
 
-        // LETRAS / REPRODUCIENDO… (abren su panel; por defecto ninguno, vinilo grande)
-        LinearLayout panelTabs = new LinearLayout(this);
-        panelTabs.setOrientation(LinearLayout.HORIZONTAL);
-        panelTabs.setPadding(0, dp(10), 0, dp(2));
-        LinearLayout lyricsTab = makePanelTab("lyrics", "LETRAS", true);
-        LinearLayout queueTab = makePanelTab("queue", "REPRODUCIENDO…", false);
-        panelTabs.addView(lyricsTab, lp(0, dp(44), 1f));
-        panelTabs.addView(queueTab, lp(0, dp(44), 1f));
-        nowRoot.addView(panelTabs);
-        lyricsTab.setOnClickListener(v -> {
-            nowPanel = nowPanel == 0 ? 2 : 0;
-            updatePanelTabs();
-            if (nowPanel == 0) loadLyrics(currentTrack());
-        });
+        // REPRODUCIENDO… (abre la cola; por defecto cerrada, vinilo grande)
+        LinearLayout queueTab = makePanelTab("queue", "REPRODUCIENDO…");
+        LinearLayout.LayoutParams queueTabLp = lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(44), 0);
+        queueTabLp.setMargins(0, dp(10), 0, dp(2));
+        nowRoot.addView(queueTab, queueTabLp);
         queueTab.setOnClickListener(v -> {
             nowPanel = nowPanel == 1 ? 2 : 1;
             updatePanelTabs();
@@ -2093,18 +2075,11 @@ public class MainActivity extends Activity {
             } catch (Exception e) { toast("No se pudo reproducir: " + safeMsg(e)); }
         });
         panelArea.addView(queueList, lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        lyricsScroll = new ScrollView(this);
-        lyricsText = makeText("", 16, T().text, false);
-        lyricsText.setPadding(dp(6), dp(8), dp(6), dp(16));
-        lyricsText.setLineSpacing(dp(4), 1f);
-        lyricsScroll.addView(lyricsText);
-        lyricsScroll.setVisibility(View.GONE);
-        panelArea.addView(lyricsScroll, lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         nowRoot.addView(panelArea, lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         updatePanelTabs();
         adjustNowLayout();
     }
-    private LinearLayout makePanelTab(String iconKind, String label, boolean isLyrics) {
+    private LinearLayout makePanelTab(String iconKind, String label) {
         LinearLayout tab = new LinearLayout(this);
         tab.setOrientation(LinearLayout.HORIZONTAL);
         tab.setGravity(Gravity.CENTER);
@@ -2116,19 +2091,15 @@ public class MainActivity extends Activity {
         text.setLetterSpacing(0.04f);
         tab.addView(icon, lp(dp(34), dp(34), 0));
         tab.addView(text);
-        if (isLyrics) { lyricsTabIcon = icon; lyricsTabLabel = text; }
-        else { queueTabIcon = icon; queueTabLabel = text; }
+        queueTabIcon = icon; queueTabLabel = text;
         return tab;
     }
     private void updatePanelTabs() {
-        if (lyricsTabLabel != null) lyricsTabLabel.setTextColor(nowPanel == 0 ? T().accent : T().sub);
         if (queueTabLabel != null) queueTabLabel.setTextColor(nowPanel == 1 ? T().accent : T().sub);
-        if (lyricsTabIcon != null) lyricsTabIcon.setActive(nowPanel == 0);
         if (queueTabIcon != null) queueTabIcon.setActive(nowPanel == 1);
         if (panelArea != null) panelArea.setVisibility(nowPanel == 2 ? View.GONE : View.VISIBLE);
         if (queueList != null) queueList.setVisibility(nowPanel == 1 ? View.VISIBLE : View.GONE);
         if (queueLabel != null) queueLabel.setVisibility(nowPanel == 1 ? View.VISIBLE : View.GONE);
-        if (lyricsScroll != null) lyricsScroll.setVisibility(nowPanel == 0 ? View.VISIBLE : View.GONE);
         adjustNowLayout();
     }
 
@@ -2237,7 +2208,6 @@ public class MainActivity extends Activity {
             queueLabel.setText(upNextTracks.isEmpty() ? "No hay más pistas en la cola"
                     : (shuffle ? "Siguen en la lista (aleatorio activo)" : "Siguen"));
             if (queueAdapter != null) queueAdapter.notifyDataSetChanged();
-            if (nowPanel == 0) loadLyrics(t);
             syncPlaybackUi();
         } catch (Exception ignored) {}
     }
@@ -2374,89 +2344,6 @@ public class MainActivity extends Activity {
         }
         syncPlaybackUi();
     }
-    private void loadLyrics(final Track t) {
-        if (t == null || lyricsText == null) return;
-        final String key = t.key();
-        if (key.equals(lyricsKey)) return;
-        lyricsKey = key;
-        lyricsText.setText("Buscando letra en el archivo…");
-        new Thread(() -> {
-            String lyrics = extractEmbeddedLyrics(t);
-            runOnUiThread(() -> {
-                if (!key.equals(lyricsKey)) return;
-                lyricsText.setText(lyrics != null && !lyrics.trim().isEmpty()
-                        ? lyrics.trim()
-                        : "Este archivo no trae letra embebida.\n\nOctaPlayer no usa internet, así que solo puede mostrar letras que vengan dentro del propio archivo (etiqueta USLT en MP3).");
-            });
-        }).start();
-    }
-    /** Lee la etiqueta USLT de un MP3 con ID3v2, sin internet. */
-    private String extractEmbeddedLyrics(Track t) {
-        InputStream in = null;
-        try {
-            in = getContentResolver().openInputStream(t.uri);
-            if (in == null) return null;
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int total = 0, n;
-            while ((n = in.read(buf)) > 0 && total < 3 * 1024 * 1024) {
-                bos.write(buf, 0, n); total += n;
-            }
-            byte[] data = bos.toByteArray();
-            if (data.length < 10 || data[0] != 'I' || data[1] != 'D' || data[2] != '3') return null;
-            int version = data[3] & 0xFF;
-            int tagSize = ((data[6] & 0x7F) << 21) | ((data[7] & 0x7F) << 14)
-                    | ((data[8] & 0x7F) << 7) | (data[9] & 0x7F);
-            int end = Math.min(data.length, 10 + tagSize);
-            int pos = 10;
-            if ((data[5] & 0x40) != 0 && pos + 4 <= end) { // cabecera extendida
-                int ext = ((data[pos] & 0xFF) << 24) | ((data[pos + 1] & 0xFF) << 16)
-                        | ((data[pos + 2] & 0xFF) << 8) | (data[pos + 3] & 0xFF);
-                pos += 4 + ext;
-            }
-            while (pos + 10 <= end) {
-                String id = new String(data, pos, 4, "ISO-8859-1");
-                if (id.charAt(0) == 0) break;
-                long size;
-                if (version >= 4) {
-                    size = ((data[pos + 4] & 0x7F) << 21) | ((data[pos + 5] & 0x7F) << 14)
-                            | ((data[pos + 6] & 0x7F) << 7) | (data[pos + 7] & 0x7F);
-                } else {
-                    size = ((long) (data[pos + 4] & 0xFF) << 24) | ((data[pos + 5] & 0xFF) << 16)
-                            | ((data[pos + 6] & 0xFF) << 8) | (data[pos + 7] & 0xFF);
-                }
-                int frameStart = pos + 10;
-                if (size <= 0 || frameStart + size > data.length) break;
-                if ("USLT".equals(id)) {
-                    return decodeUslt(data, frameStart, (int) size);
-                }
-                pos = frameStart + (int) size;
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (in != null) try { in.close(); } catch (Exception ignored) {}
-        }
-        return null;
-    }
-    private String decodeUslt(byte[] data, int start, int size) {
-        try {
-            if (size < 5) return null;
-            int enc = data[start] & 0xFF;
-            int p = start + 4; // codificación + idioma (3)
-            // Saltar descripción terminada en nulo
-            if (enc == 1 || enc == 2) {
-                while (p + 1 < start + size && !(data[p] == 0 && data[p + 1] == 0)) p += 2;
-                p += 2;
-            } else {
-                while (p < start + size && data[p] != 0) p++;
-                p++;
-            }
-            if (p >= start + size) return null;
-            String charset = enc == 3 ? "UTF-8" : enc == 1 ? "UTF-16" : enc == 2 ? "UTF-16BE" : "ISO-8859-1";
-            return new String(data, p, start + size - p, charset).replace("\u0000", "").trim();
-        } catch (Exception e) { return null; }
-    }
-
     // ---------- Biblioteca (MediaStore) ----------
     private void loadLibrary() {
         if (loading) return;
@@ -2579,7 +2466,6 @@ public class MainActivity extends Activity {
             askNotificationPermissionOnce();
             prepared = false;
             abA = -1; abB = -1;
-            lyricsKey = "";
             if (t.isVideo) {
                 if (vinylView != null) { vinylView.setVisibility(View.GONE); vinylView.setSpinning(false); }
                 surfaceView.setVisibility(View.VISIBLE);
