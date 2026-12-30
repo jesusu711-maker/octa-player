@@ -81,6 +81,12 @@ OctaPlayer está hecho para no saber nada de ti:
 
 *Capturas reales de OctaPlayer en un teléfono Android.*
 
+## Arquitectura
+
+![Diagrama de arquitectura de OctaPlayer v1.5.0](assets/arquitectura.svg)
+
+Todo local, sin internet: la app lee tus archivos vía MediaStore, el servicio de segundo plano mantiene la reproducción con notificación y pantalla de bloqueo, y tus listas, favoritos y tema se guardan en el equipo. La eliminación pasa por doble confirmación: la de la app y la de Android.
+
 ## Licencia
 
 [MIT](LICENSE) — úsala, modifícala y compártela libremente.

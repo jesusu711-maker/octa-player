@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071a17"/><stop offset="1" stop-color="#0b2e28"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#5eead4"/></marker>
+  </defs>
+  <rect width="1200" height="820" fill="url(#bg)"/>
+  <circle cx="1080" cy="90" r="150" fill="#134e4a" opacity="0.55"/>
+  <circle cx="90" cy="740" r="120" fill="#134e4a" opacity="0.4"/>
+  <text x="60" y="82" font-size="46" font-weight="700" fill="#ecfdf5">OctaPlayer v1.5.0</text>
+  <text x="60" y="122" font-size="24" fill="#99f6e4">Arquitectura local · sin internet · sin anuncios · ~214 KB</text>
+
+  <!-- boxes -->
+  <g font-size="23" fill="#ecfdf5">
+    <rect x="60" y="300" width="210" height="150" rx="22" fill="#115e59" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="165" y="360" text-anchor="middle" font-weight="700">👤 Sebas</text>
+    <text x="165" y="398" text-anchor="middle" font-size="19" fill="#ccfbf1">en su Android</text>
+
+    <rect x="380" y="270" width="300" height="210" rx="24" fill="#0f766e" stroke="#5eead4" stroke-width="3"/>
+    <text x="530" y="330" text-anchor="middle" font-size="30" font-weight="700">🎵 OctaPlayer</text>
+    <text x="530" y="372" text-anchor="middle" font-size="20" fill="#ccfbf1">Canciones · Listas · Álbumes</text>
+    <text x="530" y="404" text-anchor="middle" font-size="20" fill="#ccfbf1">Artistas · Carpetas · Video</text>
+    <text x="530" y="440" text-anchor="middle" font-size="19" fill="#99f6e4">«Ahora suena» · 5 temas</text>
+
+    <rect x="800" y="180" width="330" height="130" rx="22" fill="#134e4a" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="965" y="232" text-anchor="middle" font-weight="700">📁 MediaStore</text>
+    <text x="965" y="270" text-anchor="middle" font-size="19" fill="#ccfbf1">tu música y videos del equipo</text>
+
+    <rect x="800" y="360" width="330" height="130" rx="22" fill="#134e4a" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="965" y="412" text-anchor="middle" font-weight="700">▶️ MediaPlayer + servicio</text>
+    <text x="965" y="450" text-anchor="middle" font-size="19" fill="#ccfbf1">segundo plano · notificación · bloqueo</text>
+
+    <rect x="800" y="540" width="330" height="130" rx="22" fill="#134e4a" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="965" y="592" text-anchor="middle" font-weight="700">💾 En el equipo</text>
+    <text x="965" y="630" text-anchor="middle" font-size="19" fill="#ccfbf1">listas · favoritos · tema elegido</text>
+
+    <rect x="380" y="580" width="300" height="110" rx="22" fill="#082f2b" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="530" y="628" text-anchor="middle" font-weight="700">🗑️ Eliminar (v1.5)</text>
+    <text x="530" y="660" text-anchor="middle" font-size="18" fill="#ccfbf1">selección + tu confirmación + Android</text>
+
+    <rect x="60" y="580" width="210" height="110" rx="22" fill="#082f2b" stroke="#2dd4bf" stroke-width="2"/>
+    <text x="165" y="628" text-anchor="middle" font-weight="700">🐙 GitHub</text>
+    <text x="165" y="660" text-anchor="middle" font-size="18" fill="#ccfbf1">7 versiones publicadas</text>
+  </g>
+
+  <g stroke="#5eead4" stroke-width="3" fill="none">
+    <path d="M270 375 L372 375" marker-end="url(#arrow)"/>
+    <path d="M680 330 C740 300 740 260 792 250" marker-end="url(#arrow)"/>
+    <path d="M680 400 L792 420" marker-end="url(#arrow)"/>
+    <path d="M680 450 C740 520 740 580 792 600" marker-end="url(#arrow)"/>
+    <path d="M530 480 L530 572" marker-end="url(#arrow)"/>
+    <path d="M380 635 L278 635" marker-end="url(#arrow)"/>
+  </g>
+  <text x="60" y="775" font-size="20" fill="#99f6e4">Nada sale del teléfono: sin cuentas, sin rastreo, sin permiso de red. Hecho por Sebas · com.sebas.reproductor</text>
+</svg>
