@@ -47,10 +47,13 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Size;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -363,6 +366,8 @@ public class MainActivity extends Activity {
     /** Icono fino dibujado con Canvas (sin emoji). No enfocable. */
     class IconView extends View {
         String kind; private boolean active = false, filled = false;
+        private boolean forceWhite = false; // sobre video: iconos blancos en cualquier tema
+        void setForceWhite(boolean w) { if (forceWhite != w) { forceWhite = w; invalidate(); } }
         private String label = "", badge = "";
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         IconView(String kind) {
@@ -382,7 +387,7 @@ public class MainActivity extends Activity {
             float w = getWidth(), h = getHeight();
             float cx = w / 2f, cy = h / 2f;
             float u = Math.min(w, h) / 48f; // unidad de diseño
-            int col = active ? T().accent : T().text;
+            int col = active ? T().accent : (forceWhite ? Color.WHITE : T().text);
             p.setShader(null);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
@@ -675,6 +680,16 @@ public class MainActivity extends Activity {
     private ListView queueList;
     private ArrayAdapter<Track> queueAdapter;
     private LinearLayout panelArea;
+    // Video a pantalla completa (v1.6): mismos controles sobre el video
+    private LinearLayout nowTopBar, nowActions, nowTimeRow, nowControls, nowQueueTab;
+    private FrameLayout videoRoot;
+    private LinearLayout videoOverlay;
+    private View videoSpacer;
+    private final List<IconView> nowIcons = new ArrayList<>();
+    private boolean videoMode = false, videoControlsVisible = true;
+    private int videoW = 0, videoH = 0;
+    private String videoKey = "";
+    private final Runnable hideVideoControlsRunnable = this::autoHideVideoControls;
     private int nowPanel = 2; // 1 cola, 2 ninguno (vinilo grande)
     private final List<Track> upNextTracks = new ArrayList<>();
     private final List<Integer> upNextIndices = new ArrayList<>();
@@ -717,11 +732,27 @@ public class MainActivity extends Activity {
     }
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
-        try { adjustNowLayout(); } catch (Exception ignored) {}
+        // La actividad NO se recrea al girar (configChanges en el manifiesto):
+        // el video sigue en el servicio y solo se reajusta el tamaño.
+        try {
+            adjustNowLayout();
+            if (videoMode) { fitVideoSurface(); adjustVideoPanelHeight(); }
+        } catch (Exception ignored) {}
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent ev) {
+        // Cualquier toque sobre los controles de video reinicia el temporizador
+        // de ocultado (el toque en zona vacía lo maneja videoRoot: muestra/oculta).
+        try {
+            if (videoMode && nowVisible && videoControlsVisible
+                    && ev.getActionMasked() == MotionEvent.ACTION_DOWN)
+                scheduleHideVideoControls();
+        } catch (Exception ignored) {}
+        return super.dispatchTouchEvent(ev);
     }
     @Override protected void onResume() {
         super.onResume();
         try {
+            if (videoMode && nowVisible) scheduleHideVideoControls();
             if ((canReadAudio() || canReadVideo()) && musicTracks.isEmpty() && videoTracks.isEmpty() && !loading)
                 loadLibrary();
         } catch (Exception ignored) {}
@@ -1117,6 +1148,8 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         buildNowUi();
         rootFrame.addView(nowRoot, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        rootFrame.addView(videoRoot, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (nowVisible) nowRoot.setVisibility(View.VISIBLE);
         setContentView(rootFrame);
@@ -1749,7 +1782,7 @@ public class MainActivity extends Activity {
             opts.add("☑ Seleccionar para eliminar…");
             opts.add("🗑 Eliminar del dispositivo…");
             opts.add("ℹ Detalles");
-            new AlertDialog.Builder(this).setTitle(t.title)
+            AlertDialog menuDlg = new AlertDialog.Builder(this).setTitle(t.title)
                     .setItems(opts.toArray(new String[0]), (d, which) -> {
                         String sel = opts.get(which);
                         if (sel.startsWith("▶")) {
@@ -1775,7 +1808,9 @@ public class MainActivity extends Activity {
                         } else if (sel.startsWith("ℹ")) {
                             showTrackDetails(t);
                         }
-                    }).setNegativeButton("Cancelar", null).show();
+                    }).setNegativeButton("Cancelar", null).create();
+            menuDlg.setOnDismissListener(d -> { if (videoMode) scheduleHideVideoControls(); });
+            menuDlg.show();
         } catch (Exception e) { toast("No se pudo abrir el menú."); }
     }
     private void showTrackDetails(Track t) {
@@ -1857,6 +1892,10 @@ public class MainActivity extends Activity {
 
     // ---------- Pantalla "Ahora suena" ----------
     private void buildNowUi() {
+        videoMode = false; videoControlsVisible = true; videoW = 0; videoH = 0; videoKey = "";
+        handler.removeCallbacks(hideVideoControlsRunnable);
+        setSystemBarsVisible(true);
+        nowIcons.clear();
         nowRoot = new LinearLayout(this);
         nowRoot.setOrientation(LinearLayout.VERTICAL);
         nowRoot.setBackgroundColor(T().bg);
@@ -1865,9 +1904,10 @@ public class MainActivity extends Activity {
         nowRoot.setVisibility(View.GONE);
 
         LinearLayout top = new LinearLayout(this);
+        nowTopBar = top;
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        IconView backBtn = new IconView("chevron");
+        IconView backBtn = new IconView("chevron"); nowIcons.add(backBtn);
         backBtn.setContentDescription("Volver a la lista");
         backBtn.setOnClickListener(v -> hideNowPlaying());
         top.addView(backBtn, lp(dp(48), dp(48), 0));
@@ -1888,7 +1928,7 @@ public class MainActivity extends Activity {
         titles.addView(bigTitle);
         titles.addView(bigArtist);
         top.addView(titles, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        IconView shareBtn = new IconView("share");
+        IconView shareBtn = new IconView("share"); nowIcons.add(shareBtn);
         shareBtn.setContentDescription("Compartir");
         shareBtn.setOnClickListener(v -> shareCurrent());
         top.addView(shareBtn, lp(dp(48), dp(48), 0));
@@ -1901,6 +1941,8 @@ public class MainActivity extends Activity {
         artContainer.addView(vinylView, vLp);
         surfaceView = new SurfaceView(this);
         surfaceView.setVisibility(View.GONE);
+        surfaceView.setClickable(false);
+        surfaceView.setFocusable(false);
         artContainer.addView(surfaceView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         surfaceHolder = surfaceView.getHolder();
@@ -1910,7 +1952,9 @@ public class MainActivity extends Activity {
                 if (playback != null && currentTrack() != null && currentTrack().isVideo)
                     playback.attachSurface(h.getSurface());
             }
-            public void surfaceChanged(SurfaceHolder h, int f, int w, int ht) {}
+            public void surfaceChanged(SurfaceHolder h, int f, int w, int ht) {
+                if (videoMode) fitVideoSurface();
+            }
             public void surfaceDestroyed(SurfaceHolder h) {
                 surfaceReady = false;
                 if (playback != null) playback.detachSurface();
@@ -1922,31 +1966,33 @@ public class MainActivity extends Activity {
 
         // Fila de acciones con iconos finos
         LinearLayout actions = new LinearLayout(this);
+        nowActions = actions;
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.setPadding(dp(6), 0, dp(6), 0);
-        IconView eqBtn = new IconView("eq");
+        IconView eqBtn = new IconView("eq"); nowIcons.add(eqBtn);
         eqBtn.setContentDescription("Ecualizador");
-        eqBtn.setOnClickListener(v -> openEqualizer());
-        abBtn = new IconView("ab");
+        eqBtn.setOnClickListener(v -> { handler.removeCallbacks(hideVideoControlsRunnable); openEqualizer(); });
+        abBtn = new IconView("ab"); nowIcons.add(abBtn);
         abBtn.setContentDescription("Repetir fragmento A-B");
         abBtn.setOnClickListener(v -> cycleAB());
-        speedBtn = new IconView("speed");
+        speedBtn = new IconView("speed"); nowIcons.add(speedBtn);
         speedBtn.setLabel("1.0x");
         speedBtn.setContentDescription("Velocidad");
         speedBtn.setOnClickListener(v -> showSpeedDialog());
-        favBtn = new IconView("heart");
+        favBtn = new IconView("heart"); nowIcons.add(favBtn);
         favBtn.setContentDescription("Favorito");
         favBtn.setOnClickListener(v -> { toggleFavorite(currentTrack()); refreshList(); });
-        IconView menuBtn = new IconView("dots");
+        IconView menuBtn = new IconView("dots"); nowIcons.add(menuBtn);
         menuBtn.setContentDescription("Más opciones");
-        menuBtn.setOnClickListener(v -> { Track t = currentTrack(); if (t != null) showTrackMenu(t); });
+        menuBtn.setOnClickListener(v -> { handler.removeCallbacks(hideVideoControlsRunnable); Track t = currentTrack(); if (t != null) showTrackMenu(t); });
         for (IconView b : new IconView[]{eqBtn, abBtn, speedBtn, favBtn, menuBtn})
             actions.addView(b, lp(0, dp(54), 1f));
         nowRoot.addView(actions);
 
         // Progreso fino con punto
         LinearLayout timeRow = new LinearLayout(this);
+        nowTimeRow = timeRow;
         timeRow.setOrientation(LinearLayout.HORIZONTAL);
         timeRow.setGravity(Gravity.CENTER_VERTICAL);
         nowTimeCur = makeText("0:00", 13, T().sub, false);
@@ -1985,23 +2031,25 @@ public class MainActivity extends Activity {
             public void onStopTrackingTouch(SeekBar sb) {
                 seekingNow = false;
                 if (prepared && playback != null) playback.seekTo(sb.getProgress());
+                if (videoMode) scheduleHideVideoControls();
             }
         });
 
         // Controles: aleatorio, anterior, play circular grande, siguiente, repetir
         LinearLayout controls = new LinearLayout(this);
+        nowControls = controls;
         controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setPadding(dp(2), dp(2), dp(2), 0);
-        nowShuffleBtn = new IconView("shuffle");
+        nowShuffleBtn = new IconView("shuffle"); nowIcons.add(nowShuffleBtn);
         nowShuffleBtn.setContentDescription("Aleatorio");
-        IconView prevBtn = new IconView("prev");
+        IconView prevBtn = new IconView("prev"); nowIcons.add(prevBtn);
         prevBtn.setContentDescription("Anterior");
-        nowPlayBtn = new IconView("play");
+        nowPlayBtn = new IconView("play"); nowIcons.add(nowPlayBtn);
         nowPlayBtn.setContentDescription("Reproducir o pausar");
-        IconView nextBtn = new IconView("next");
+        IconView nextBtn = new IconView("next"); nowIcons.add(nextBtn);
         nextBtn.setContentDescription("Siguiente");
-        nowRepeatBtn = new IconView("repeat");
+        nowRepeatBtn = new IconView("repeat"); nowIcons.add(nowRepeatBtn);
         nowRepeatBtn.setContentDescription("Repetir");
         controls.addView(nowShuffleBtn, lp(0, dp(58), 1f));
         controls.addView(prevBtn, lp(0, dp(58), 1f));
@@ -2019,6 +2067,7 @@ public class MainActivity extends Activity {
 
         // REPRODUCIENDO… (abre la cola; por defecto cerrada, vinilo grande)
         LinearLayout queueTab = makePanelTab("queue", "REPRODUCIENDO…");
+        nowQueueTab = queueTab; nowIcons.add(queueTabIcon);
         LinearLayout.LayoutParams queueTabLp = lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(44), 0);
         queueTabLp.setMargins(0, dp(10), 0, dp(2));
         nowRoot.addView(queueTab, queueTabLp);
@@ -2058,9 +2107,9 @@ public class MainActivity extends Activity {
                 Track t = getItem(pos);
                 if (t == null) return row;
                 t1.setText((pos + 1) + ".  " + t.title);
-                t1.setTextColor(T().text);
+                t1.setTextColor(videoMode ? Color.WHITE : T().text);
                 t2.setText(t.displaySub());
-                t2.setTextColor(T().sub);
+                t2.setTextColor(videoMode ? Color.rgb(200, 210, 220) : T().sub);
                 return row;
             }
         };
@@ -2076,6 +2125,34 @@ public class MainActivity extends Activity {
         });
         panelArea.addView(queueList, lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         nowRoot.addView(panelArea, lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Raíz de video a pantalla completa: fondo negro, video centrado por
+        // proporción y controles transparentes encima que se guardan solos.
+        videoRoot = new FrameLayout(this);
+        videoRoot.setBackgroundColor(Color.BLACK);
+        videoRoot.setVisibility(View.GONE);
+        videoRoot.setClickable(true);
+        videoRoot.setOnClickListener(v -> {
+            if (!videoMode || !nowVisible) return;
+            if (videoControlsVisible) hideVideoControls(true);
+            else showVideoControls();
+        });
+        videoRoot.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
+            if (videoMode && (r - l != orr - ol || b - t != ob - ot)) fitVideoSurface();
+        });
+        videoOverlay = new LinearLayout(this);
+        videoOverlay.setOrientation(LinearLayout.VERTICAL);
+        videoOverlay.setPadding(dp(18), dp(10), dp(18), dp(12));
+        GradientDrawable scrim = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.argb(165, 0, 0, 0), Color.TRANSPARENT,
+                        Color.TRANSPARENT, Color.argb(180, 0, 0, 0)});
+        if (Build.VERSION.SDK_INT >= 29)
+            scrim.setColors(new int[]{Color.argb(165, 0, 0, 0), Color.TRANSPARENT,
+                    Color.TRANSPARENT, Color.argb(180, 0, 0, 0)},
+                    new float[]{0f, 0.22f, 0.55f, 1f});
+        videoOverlay.setBackground(scrim);
+        videoSpacer = new View(this);
+        videoSpacer.setClickable(false);
         updatePanelTabs();
         adjustNowLayout();
     }
@@ -2095,12 +2172,18 @@ public class MainActivity extends Activity {
         return tab;
     }
     private void updatePanelTabs() {
-        if (queueTabLabel != null) queueTabLabel.setTextColor(nowPanel == 1 ? T().accent : T().sub);
+        if (queueTabLabel != null) queueTabLabel.setTextColor(nowPanel == 1 ? T().accent
+                : (videoMode ? Color.rgb(210, 218, 226) : T().sub));
         if (queueTabIcon != null) queueTabIcon.setActive(nowPanel == 1);
         if (panelArea != null) panelArea.setVisibility(nowPanel == 2 ? View.GONE : View.VISIBLE);
         if (queueList != null) queueList.setVisibility(nowPanel == 1 ? View.VISIBLE : View.GONE);
         if (queueLabel != null) queueLabel.setVisibility(nowPanel == 1 ? View.VISIBLE : View.GONE);
         adjustNowLayout();
+        if (videoMode) {
+            adjustVideoPanelHeight();
+            if (nowPanel == 1) handler.removeCallbacks(hideVideoControlsRunnable);
+            else scheduleHideVideoControls();
+        }
     }
 
     private void adjustNowLayout() {
@@ -2124,17 +2207,211 @@ public class MainActivity extends Activity {
         vLp.gravity = Gravity.CENTER;
         vinylView.setLayoutParams(vLp);
     }
+
+    // ---------- Video a pantalla completa (v1.6) ----------
+    // Los mismos controles de "Ahora suena" se mueven a una capa transparente
+    // sobre el video; al volver a música regresan a su sitio exacto.
+    private void enterVideoMode() {
+        if (videoMode || videoRoot == null || nowRoot == null) return;
+        videoMode = true;
+        try {
+            nowRoot.removeView(nowTopBar);
+            nowRoot.removeView(nowActions);
+            nowRoot.removeView(nowTimeRow);
+            nowRoot.removeView(nowControls);
+            nowRoot.removeView(nowQueueTab);
+            nowRoot.removeView(panelArea);
+            artContainer.removeView(surfaceView);
+            videoRoot.removeAllViews();
+            surfaceView.setVisibility(View.VISIBLE);
+            videoRoot.addView(surfaceView, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER));
+            videoOverlay.removeAllViews();
+            videoOverlay.addView(nowTopBar, lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+            videoOverlay.addView(videoSpacer, lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            videoOverlay.addView(nowActions, lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+            videoOverlay.addView(nowTimeRow, lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+            videoOverlay.addView(nowControls, lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+            LinearLayout.LayoutParams qtLp = lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(44), 0);
+            qtLp.setMargins(0, dp(6), 0, dp(2));
+            videoOverlay.addView(nowQueueTab, qtLp);
+            videoOverlay.addView(panelArea, lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(240), 0));
+            videoRoot.addView(videoOverlay, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            panelArea.setBackground(roundBg(Color.argb(150, 0, 0, 0), 12));
+            setNowControlsWhite(true);
+            nowRoot.setVisibility(View.GONE);
+            videoRoot.setVisibility(View.VISIBLE);
+            adjustVideoPanelHeight();
+            fitVideoSurface();
+            showVideoControls();
+            if (queueAdapter != null) queueAdapter.notifyDataSetChanged();
+        } catch (Exception ignored) {}
+    }
+    private void exitVideoMode() {
+        if (!videoMode) return;
+        videoMode = false;
+        handler.removeCallbacks(hideVideoControlsRunnable);
+        try {
+            videoOverlay.animate().cancel();
+            videoOverlay.setAlpha(1f);
+            videoOverlay.setVisibility(View.VISIBLE);
+            videoControlsVisible = true;
+            videoOverlay.removeAllViews();
+            videoRoot.removeAllViews();
+            videoRoot.setVisibility(View.GONE);
+            // Regresar cada pieza a su lugar original en la pantalla de música.
+            nowRoot.addView(nowTopBar, 0, lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+            nowRoot.addView(nowActions, 2, lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+            nowRoot.addView(nowTimeRow, 3, lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+            nowRoot.addView(nowControls, 4, lp(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 0));
+            LinearLayout.LayoutParams qtLp = lp(ViewGroup.LayoutParams.MATCH_PARENT, dp(44), 0);
+            qtLp.setMargins(0, dp(10), 0, dp(2));
+            nowRoot.addView(nowQueueTab, 5, qtLp);
+            nowRoot.addView(panelArea, 6, lp(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            panelArea.setBackgroundColor(Color.TRANSPARENT);
+            if (nowActions != null) nowActions.setVisibility(View.VISIBLE);
+            surfaceView.setVisibility(View.GONE);
+            artContainer.addView(surfaceView, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            setNowControlsWhite(false);
+            setSystemBarsVisible(true);
+            if (nowVisible) nowRoot.setVisibility(View.VISIBLE);
+            adjustNowLayout();
+            if (queueAdapter != null) queueAdapter.notifyDataSetChanged();
+        } catch (Exception ignored) {}
+    }
+    private void setNowControlsWhite(boolean white) {
+        for (IconView icon : nowIcons) icon.setForceWhite(white);
+        int main = white ? Color.WHITE : T().text;
+        int sub = white ? Color.rgb(210, 218, 226) : T().sub;
+        if (bigTitle != null) bigTitle.setTextColor(main);
+        if (bigArtist != null) bigArtist.setTextColor(sub);
+        if (nowTimeCur != null) nowTimeCur.setTextColor(sub);
+        if (nowTimeDur != null) nowTimeDur.setTextColor(sub);
+        if (queueLabel != null) queueLabel.setTextColor(white ? Color.WHITE : T().accent);
+        updatePanelTabs();
+    }
+    /** Ajusta el video a toda la pantalla respetando su proporción (sin deformar). */
+    private void fitVideoSurface() {
+        if (!videoMode || videoRoot == null || surfaceView == null) return;
+        try {
+            if (prepared && player != null) {
+                int w = player.getVideoWidth(), h = player.getVideoHeight();
+                if (w > 0 && h > 0) { videoW = w; videoH = h; }
+            }
+            int rootW = videoRoot.getWidth(), rootH = videoRoot.getHeight();
+            if (rootW <= 0 || rootH <= 0) { videoRoot.post(this::fitVideoSurface); return; }
+            int vw = rootW, vh = rootH;
+            if (videoW > 0 && videoH > 0) {
+                float scale = Math.min((float) rootW / videoW, (float) rootH / videoH);
+                vw = Math.max(1, Math.round(videoW * scale));
+                vh = Math.max(1, Math.round(videoH * scale));
+            }
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) surfaceView.getLayoutParams();
+            if (lp == null || lp.width != vw || lp.height != vh) {
+                surfaceView.setLayoutParams(new FrameLayout.LayoutParams(vw, vh, Gravity.CENTER));
+            }
+        } catch (Exception ignored) {}
+    }
+    private void adjustVideoPanelHeight() {
+        if (!videoMode || panelArea == null) return;
+        try {
+            boolean landscape = getResources().getConfiguration().orientation
+                    == Configuration.ORIENTATION_LANDSCAPE;
+            ViewGroup.LayoutParams lp = panelArea.getLayoutParams();
+            if (lp != null) { lp.height = dp(landscape ? 110 : 240); panelArea.setLayoutParams(lp); }
+            // En horizontal con la cola abierta, la fila de acciones cede su
+            // espacio para que nada se salga de la pantalla.
+            if (nowActions != null)
+                nowActions.setVisibility(landscape && nowPanel == 1 ? View.GONE : View.VISIBLE);
+        } catch (Exception ignored) {}
+    }
+    private void showVideoControls() {
+        if (!videoMode) return;
+        videoControlsVisible = true;
+        try {
+            videoOverlay.animate().cancel();
+            videoOverlay.setVisibility(View.VISIBLE);
+            videoOverlay.animate().alpha(1f).setDuration(180).start();
+            setSystemBarsVisible(true);
+        } catch (Exception ignored) {}
+        scheduleHideVideoControls();
+    }
+    private void autoHideVideoControls() {
+        // No guardar mientras se arrastra el progreso, la cola está abierta o está en pausa.
+        if (seekingNow || nowPanel == 1 || !isPlayingSafe()) return;
+        hideVideoControls(true);
+    }
+    private void hideVideoControls(boolean animate) {
+        if (!videoMode) return;
+        handler.removeCallbacks(hideVideoControlsRunnable);
+        videoControlsVisible = false;
+        try {
+            if (animate) {
+                videoOverlay.animate().cancel();
+                videoOverlay.animate().alpha(0f).setDuration(250)
+                        .withEndAction(() -> {
+                            if (!videoControlsVisible) videoOverlay.setVisibility(View.INVISIBLE);
+                        }).start();
+            } else {
+                videoOverlay.setAlpha(0f);
+                videoOverlay.setVisibility(View.INVISIBLE);
+            }
+            setSystemBarsVisible(false);
+        } catch (Exception ignored) {}
+    }
+    /** Se guardan solos a los 3 s solo si el video se está reproduciendo y la cola está cerrada. */
+    private void scheduleHideVideoControls() {
+        handler.removeCallbacks(hideVideoControlsRunnable);
+        if (!videoMode || !nowVisible || !videoControlsVisible) return;
+        if (nowPanel == 1 || seekingNow) return;
+        if (!isPlayingSafe()) return; // en pausa, los controles se quedan
+        handler.postDelayed(hideVideoControlsRunnable, 3000);
+    }
+    private void setSystemBarsVisible(boolean visible) {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController c = getWindow().getInsetsController();
+                if (c == null) return;
+                if (visible) c.show(WindowInsets.Type.systemBars());
+                else {
+                    c.setSystemBarsBehavior(
+                            WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    c.hide(WindowInsets.Type.systemBars());
+                }
+            } else {
+                int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+                if (!visible) flags |= View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+                getWindow().getDecorView().setSystemUiVisibility(flags);
+            }
+        } catch (Exception ignored) {}
+    }
     private void showNowPlaying() {
         try {
             if (currentTrack() == null || nowRoot == null) return;
             nowVisible = true;
             nowRoot.setVisibility(View.VISIBLE);
             adjustNowLayout();
-            updateNowPlaying();
+            updateNowPlaying(); // entra a video pantalla completa si la pista es video
         } catch (Exception e) { toast("No se pudo abrir la pantalla de reproducción."); }
     }
     private void hideNowPlaying() {
         try {
+            exitVideoMode();
             nowVisible = false;
             if (nowRoot != null) nowRoot.setVisibility(View.GONE);
             if (vinylView != null) vinylView.setSpinning(false);
@@ -2184,10 +2461,15 @@ public class MainActivity extends Activity {
             if (t.isVideo) {
                 vinylView.setVisibility(View.GONE);
                 vinylView.setSpinning(false);
+                if (!t.key().equals(videoKey)) { videoKey = t.key(); videoW = 0; videoH = 0; }
+                if (nowVisible) enterVideoMode();
                 surfaceView.setVisibility(View.VISIBLE);
+                if (videoMode) fitVideoSurface();
                 dominantColor = 0;
                 applyNowGradient();
             } else {
+                exitVideoMode();
+                videoKey = "";
                 surfaceView.setVisibility(View.GONE);
                 vinylView.setVisibility(View.VISIBLE);
                 loadArtwork(t);
@@ -2328,11 +2610,14 @@ public class MainActivity extends Activity {
         String[] labels = {"0.5x", "0.75x", "1.0x (normal)", "1.25x", "1.5x", "2.0x"};
         int sel = 2;
         for (int i = 0; i < speeds.length; i++) if (speeds[i] == speed) sel = i;
-        new AlertDialog.Builder(this).setTitle("Velocidad de reproducción")
+        handler.removeCallbacks(hideVideoControlsRunnable);
+        AlertDialog dlg = new AlertDialog.Builder(this).setTitle("Velocidad de reproducción")
                 .setSingleChoiceItems(labels, sel, (d, which) -> {
                     d.dismiss();
                     applySpeed(speeds[which]);
-                }).setNegativeButton("Cancelar", null).show();
+                }).setNegativeButton("Cancelar", null).create();
+        dlg.setOnDismissListener(d -> { if (videoMode) scheduleHideVideoControls(); });
+        dlg.show();
     }
     private void applySpeed(float s) {
         speed = s;
@@ -2569,6 +2854,10 @@ public class MainActivity extends Activity {
                 boolean spin = playing && nowVisible && currentTrack() != null && !currentTrack().isVideo;
                 vinylView.setSpinning(spin);
             }
+            if (videoMode && nowVisible) {
+                if (!playing && prepared && !videoControlsVisible) showVideoControls();
+                else scheduleHideVideoControls();
+            }
         } catch (Exception ignored) {}
     }
     private void updateProgress() {
@@ -2585,6 +2874,10 @@ public class MainActivity extends Activity {
                     }
                     nowSeek.setProgress(pos);
                     nowTimeCur.setText(fmtTime(pos));
+                }
+                if (videoMode && nowVisible) {
+                    int w = player.getVideoWidth(), h = player.getVideoHeight();
+                    if (w > 0 && h > 0 && (w != videoW || h != videoH)) fitVideoSurface();
                 }
                 // Mantener el icono correcto si algo cambió fuera de la UI
                 if (miniPlayBtn != null && "⏳".equals(miniPlayBtn.getText().toString()))

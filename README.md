@@ -12,18 +12,18 @@ OctaPlayer es un reproductor local para Android que lee los archivos de música 
 
 ## Descarga
 
-**[OctaPlayer-v1.5.2.apk](https://github.com/jesusu711-maker/octa-player/releases/download/v1.5.2/OctaPlayer-v1.5.2.apk)** (~214 KB)
+**[OctaPlayer-v1.6.0.apk](https://github.com/jesusu711-maker/octa-player/releases/download/v1.6.0/OctaPlayer-v1.6.0.apk)** (~218 KB)
 
-- **SHA-256:** `8d48c228aa1ff31d8fb9f246209dfbde26e860257c0f77f02c2c749d881132ce`
+- **SHA-256:** `c0bdc23d6975cf2c9294084c4c29a0f2b971e494baca534f7ceb3772a713f150`
 - **Requisitos:** Android 8.0 o superior (teléfono o tablet)
-- **Paquete:** `com.sebas.reproductor` · versionCode 10
+- **Paquete:** `com.sebas.reproductor` · versionCode 11
 
 Historial completo de versiones, con las fallas encontradas y corregidas, en [CHANGELOG.md](CHANGELOG.md).
 
 ## Características
 
 - 🎵 **Música con pestañas**: Canciones, Listas de reproducción, Álbumes, Artistas y Carpetas, todo leído automáticamente de tu biblioteca vía MediaStore, sin elegir carpetas.
-- 🎬 **Video**: todos tus archivos de video en su propio apartado, con reproducción de imagen en pantalla grande.
+- 🎬 **Video a pantalla completa** (v1.6): todos tus archivos de video en su propio apartado; al reproducir, el video sale del espacio del vinilo y ocupa toda la pantalla sin deformarse, adaptable en vertical y horizontal (al girar no se reinicia ni pierde la posición). Los controles van transparentes sobre el video, se guardan solos tras 3 segundos dejando solo el video y reaparecen con un toque.
 - 📋 **Listas propias y favoritos**: crea, renombra y elimina listas; marca canciones con ♥ y encuéntralas en Favoritos. Se guardan en tu equipo.
 - 🔍 **Buscador** en vivo, botón **Aleatorio** y orden por título, artista, duración o recientes.
 - 💿 **Pantalla «Ahora suena»** pulida: vinilo detallado que gira con la carátula en el centro, brazo de tocadiscos que se posa al reproducir, fondo según el color de la carátula, ecualizador del sistema, repetir fragmento A-B, velocidad 0.5x–2x, favorito y cola «Reproduciendo…».
@@ -31,7 +31,7 @@ Historial completo de versiones, con las fallas encontradas y corregidas, en [CH
 - 🔔 **Reproducción en segundo plano** (v1.4): la música sigue al salir de la app, cambiar a otra o apagar la pantalla, con **notificación** de controles (anterior / play-pausa / siguiente / cerrar) y controles en la **pantalla de bloqueo** y audífonos/Bluetooth. Se pausa con llamadas y al desconectar audífonos.
 - 🎨 **Temas configurables**: cinco temas completos (Octa oscuro menta, Azul noche, Violeta, Rojo vinilo y Claro) que se guardan entre aperturas.
 - 🖼️ Carátulas, título, artista, álbum y duración desde los metadatos de tus archivos; mensajes de error en español en lugar de cierres.
-- 🪶 **Solo ~214 KB.** Sin librerías pesadas.
+- 🪶 **Solo ~218 KB.** Sin librerías pesadas.
 
 ## Formatos
 
@@ -44,7 +44,7 @@ OctaPlayer lista y reproduce los formatos que tu dispositivo soporta mediante el
 
 ## Instalación
 
-1. Descarga **`OctaPlayer-v1.5.2.apk`** desde la sección [Releases](../../releases) de este repositorio.
+1. Descarga **`OctaPlayer-v1.6.0.apk`** desde la sección [Releases](../../releases) de este repositorio.
 2. Ábrela en tu teléfono o tablet. Android te pedirá permitir **«Instalar aplicaciones desconocidas»** para tu navegador o explorador de archivos; acéptalo (es el paso normal para instalar fuera de Play Store).
 3. Toca **Instalar**. Si ya tenías una versión anterior, se instala encima sin desinstalar (misma firma).
 4. Abre OctaPlayer y acepta el permiso para leer tu música y tus videos. Al reproducir por primera vez te pedirá permiso de notificaciones para los controles en segundo plano; si lo niegas, la música sigue igual.

@@ -355,10 +355,21 @@ public class PlaybackService extends Service {
     }
 
     void attachSurface(Surface surface) {
-        try { if (player != null) player.setSurface(surface); } catch (Exception ignored) {}
+        try {
+            if (player != null) {
+                player.setSurface(surface);
+                // Viendo video, la pantalla no se apaga sola.
+                try { player.setScreenOnWhilePlaying(true); } catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
     }
     void detachSurface() {
-        try { if (player != null) player.setSurface(null); } catch (Exception ignored) {}
+        try {
+            if (player != null) {
+                try { player.setScreenOnWhilePlaying(false); } catch (Exception ignored) {}
+                player.setSurface(null);
+            }
+        } catch (Exception ignored) {}
     }
 
     /** Cierre de verdad desde la notificación: detiene todo y quita la notificación. */

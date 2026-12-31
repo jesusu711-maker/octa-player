@@ -2,6 +2,21 @@
 
 Control de versiones de OctaPlayer, con las fallas encontradas en cada una y por qué salió la actualización siguiente. Las versiones se probaron en un teléfono real antes de publicarse; cuando una falla se detectó ya instalada, se anota tal cual.
 
+## v1.6.0 — 31 de diciembre de 2026
+
+**Novedad:** video a pantalla completa con controles que se guardan solos.
+
+- El video sale del espacio cuadrado del vinilo y ocupa toda la pantalla sin deformarse (franjas solo si la proporción no coincide), adaptable en vertical y en horizontal.
+- Al girar el teléfono el video se reajusta sin reiniciarse ni perder la posición; la reproducción sigue en el servicio.
+- Los controles van transparentes sobre el video (título, progreso, botones y demás) y se guardan solos tras 3 segundos dejando solo el video; con un toque reaparecen y con otro toque se vuelven a guardar. En pausa se quedan visibles y no se guardan mientras se arrastra el progreso.
+- La música queda intacta: esto aplica solo cuando la pista actual es video; al pasar a una canción todo regresa al vinilo como estaba. Sin internet y sin permisos nuevos.
+
+**Falla que corrige:** el video se reproducía en el mismo espacio que la música, encerrado en el cuadro del vinilo con los controles fijos abajo.
+
+- Descarga: [OctaPlayer-v1.6.0.apk](https://github.com/jesusu711-maker/octa-player/releases/download/v1.6.0/OctaPlayer-v1.6.0.apk) (~218 KB)
+- SHA-256: `c0bdc23d6975cf2c9294084c4c29a0f2b971e494baca534f7ceb3772a713f150`
+- versionCode 11
+
 ## v1.5.2 — 30 de diciembre de 2026
 
 **Novedad:** se retira la opción de Letras para quedarse 100% sin internet.
