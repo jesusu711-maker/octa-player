@@ -86,6 +86,14 @@ OctaPlayer está hecho para no saber nada de ti:
 
 Todo local, sin internet: la app lee tus archivos vía MediaStore, el servicio de segundo plano mantiene la reproducción con notificación y pantalla de bloqueo, y tus listas, favoritos y tema se guardan en el equipo. La eliminación pasa por doble confirmación: la de la app y la de Android.
 
+## Cierre de 2026
+
+<p align="center">
+  <img src="assets/cierre-2026.svg" width="420" alt="Tarjeta de cierre de año de OctaPlayer: 10 versiones publicadas en 5 días">
+</p>
+
+OctaPlayer cerró 2026 con **10 versiones publicadas en 5 días** (27–31 de diciembre de 2026), probadas en teléfono real: de la primera lista automática de música al video a pantalla completa, sin internet y sin anuncios.
+
 ## Licencia
 
 [MIT](LICENSE) — úsala, modifícala y compártela libremente.

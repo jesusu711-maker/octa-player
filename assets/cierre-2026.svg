@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17110d"/><stop offset=".55" stop-color="#241610"/><stop offset="1" stop-color="#0d0d12"/></linearGradient><linearGradient id="fire" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7a18"/><stop offset="1" stop-color="#ffc24b"/></linearGradient></defs>
+<rect width="1080" height="1350" fill="url(#bg)"/>
+<circle cx="930" cy="120" r="330" fill="none" stroke="#ffb066" stroke-opacity="0.16" stroke-width="2"/>
+<circle cx="930" cy="120" r="260" fill="none" stroke="#ffb066" stroke-opacity="0.14" stroke-width="2"/>
+<circle cx="930" cy="120" r="190" fill="none" stroke="#ffb066" stroke-opacity="0.18" stroke-width="2"/>
+<circle cx="930" cy="120" r="120" fill="none" stroke="#ffb066" stroke-opacity="0.22" stroke-width="2"/>
+<circle cx="930" cy="120" r="58" fill="url(#fire)" fill-opacity=".9"/><circle cx="930" cy="120" r="14" fill="#17110d"/>
+<text x="72" y="96" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#ffb066" text-anchor="start" letter-spacing="4">CIERRE DE AÑO · 2026</text>
+<text x="72" y="178" font-family="DejaVu Sans, Arial, sans-serif" font-size="82" font-weight="800" fill="#ffffff" text-anchor="start">OctaPlayer</text>
+<text x="72" y="232" font-family="DejaVu Sans, Arial, sans-serif" font-size="44" font-weight="700" fill="#ffc24b" text-anchor="start">10 versiones en 5 días</text>
+<text x="72" y="282" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#e7ddd2" text-anchor="start">Tu reproductor de música sin anuncios,</text>
+<text x="72" y="318" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#e7ddd2" text-anchor="start">libre como siempre has querido.</text>
+<line x1="118" y1="374" x2="118" y2="974" stroke="#ff7a18" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
+<circle cx="118" cy="392" r="17" fill="url(#fire)"/><circle cx="118" cy="392" r="6" fill="#17110d"/>
+<text x="168" y="364" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#ffb066" text-anchor="start" letter-spacing="3">27 DIC</text>
+<text x="168" y="400" font-family="DejaVu Sans, Arial, sans-serif" font-size="31" font-weight="800" fill="#ffffff" text-anchor="start">v1.1.0 → v1.2.0</text>
+<text x="500" y="400" font-family="DejaVu Sans, Arial, sans-serif" font-size="31" font-weight="700" fill="#ffc24b" text-anchor="start">Nace OctaPlayer</text>
+<text x="168" y="442" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#d9d0c6" text-anchor="start">Mi música y Video automáticos, sin cuentas.</text>
+<text x="168" y="478" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#d9d0c6" text-anchor="start">Llega «Ahora suena» con vinilo y cola.</text>
+<circle cx="118" cy="580" r="17" fill="url(#fire)"/><circle cx="118" cy="580" r="6" fill="#17110d"/>
+<text x="168" y="552" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#ffb066" text-anchor="start" letter-spacing="3">28 DIC</text>
+<text x="168" y="588" font-family="DejaVu Sans, Arial, sans-serif" font-size="31" font-weight="800" fill="#ffffff" text-anchor="start">v1.3.0 → v1.5.0</text>
+<text x="500" y="588" font-family="DejaVu Sans, Arial, sans-serif" font-size="31" font-weight="700" fill="#ffc24b" text-anchor="start">El día grande</text>
+<text x="168" y="630" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#d9d0c6" text-anchor="start">Rediseño con temas, vinilo detallado,</text>
+<text x="168" y="666" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#d9d0c6" text-anchor="start">segundo plano real y eliminar archivos.</text>
+<circle cx="118" cy="768" r="17" fill="url(#fire)"/><circle cx="118" cy="768" r="6" fill="#17110d"/>
+<text x="168" y="740" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#ffb066" text-anchor="start" letter-spacing="3">30 DIC</text>
+<text x="168" y="776" font-family="DejaVu Sans, Arial, sans-serif" font-size="31" font-weight="800" fill="#ffffff" text-anchor="start">v1.5.1 → v1.5.2</text>
+<text x="500" y="776" font-family="DejaVu Sans, Arial, sans-serif" font-size="31" font-weight="700" fill="#ffc24b" text-anchor="start">Pulido y promesa</text>
+<text x="168" y="818" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#d9d0c6" text-anchor="start">Iconos corregidos, eslogan propio y</text>
+<text x="168" y="854" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#d9d0c6" text-anchor="start">adiós Letras: 100% sin internet.</text>
+<circle cx="118" cy="956" r="17" fill="url(#fire)"/><circle cx="118" cy="956" r="6" fill="#17110d"/>
+<text x="168" y="928" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#ffb066" text-anchor="start" letter-spacing="3">31 DIC</text>
+<text x="168" y="964" font-family="DejaVu Sans, Arial, sans-serif" font-size="31" font-weight="800" fill="#ffffff" text-anchor="start">v1.6.0</text>
+<text x="500" y="964" font-family="DejaVu Sans, Arial, sans-serif" font-size="31" font-weight="700" fill="#ffc24b" text-anchor="start">Video a pantalla completa</text>
+<text x="168" y="1006" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#d9d0c6" text-anchor="start">Controles transparentes que se guardan</text>
+<text x="168" y="1042" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="400" fill="#d9d0c6" text-anchor="start">solos. La música, intacta.</text>
+<rect x="72" y="1148" width="936" height="118" rx="28" fill="#ffffff" fill-opacity=".07" stroke="#ffb066" stroke-opacity=".35"/>
+<text x="189" y="1203" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" font-weight="800" fill="#ffffff" text-anchor="middle">10</text>
+<text x="189" y="1240" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#ffb066" text-anchor="middle">versiones</text>
+<text x="423" y="1203" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" font-weight="800" fill="#ffffff" text-anchor="middle">218 KB</text>
+<text x="423" y="1240" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#ffb066" text-anchor="middle">la v1.6.0</text>
+<text x="657" y="1203" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" font-weight="800" fill="#ffffff" text-anchor="middle">0</text>
+<text x="657" y="1240" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#ffb066" text-anchor="middle">internet</text>
+<text x="891" y="1203" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" font-weight="800" fill="#ffffff" text-anchor="middle">0</text>
+<text x="891" y="1240" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#ffb066" text-anchor="middle">anuncios</text>
+<text x="72" y="1312" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="400" fill="#b8aa9c" text-anchor="start">Probado en teléfono real · Publicado en GitHub · Android 8+</text>
+</svg>
